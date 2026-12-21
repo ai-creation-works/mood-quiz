@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>次どこ行こう？ 旅の気分診断</title>
+<meta name="description" content="3つの質問に答えるだけ。今の気分にぴったりの旅行先をおすすめします。">
+<style>
+  :root {
+    --ink: #1f2a37;
+    --sub: #5b6676;
+    --paper: #fffdf8;
+    --line: #e7e1d5;
+    --accent: #ff6b4a;
+    --accent-dark: #e2512f;
+    --sky: #dff3ff;
+    --sand: #fff1d6;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--sky) 0%, var(--sand) 100%) fixed;
+    line-height: 1.7;
+  }
+  .wrap {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+  .brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--sub);
+    text-align: center;
+    margin: 4px 0 14px;
+  }
+  .card {
+    background: var(--paper);
+    border-radius: 24px;
+    padding: 28px 22px;
+    box-shadow: 0 10px 30px rgba(31, 42, 55, .10);
+  }
+  .screen { display: none; }
+  .screen.is-active { display: block; animation: rise .35s ease both; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen.is-active { animation: none; }
+  }
+
+  /* スタート画面 */
+  .hero-emoji { font-size: 56px; text-align: center; line-height: 1; margin-bottom: 12px; }
+  h1 {
+    font-size: 28px;
+    line-height: 1.35;
+    text-align: center;
+    margin: 0 0 10px;
+  }
+  h1 span { color: var(--accent); }
+  .lead { text-align: center; color: var(--sub); margin: 0 0 24px; font-size: 15px; }
+
+  /* ボタン共通 */
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn-main {
+    display: block;
+    width: 100%;
+    min-height: 56px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    box-shadow: 0 6px 0 var(--accent-dark);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn-main:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--accent-dark); }
+  .btn-sub {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .btn-x {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 56px;
+    border-radius: 999px;
+    background: #111;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  button:focus-visible, a:focus-visible { outline: 3px solid #2b7fff; outline-offset: 3px; }
+
+  /* 質問画面 */
+  .progress { display: flex; gap: 6px; margin-bottom: 18px; }
+  .progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+  .progress i.on { background: var(--accent); }
+  .q-count { font-size: 13px; font-weight: 700; color: var(--accent); margin: 0; }
+  .q-title { font-size: 22px; line-height: 1.4; margin: 2px 0 18px; }
+  .choices { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 16px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    text-align: left;
+    font-size: 16px;
+    font-weight: 700;
+    transition: border-color .12s, background .12s, transform .08s;
+  }
+  .choice:hover { border-color: var(--accent); }
+  .choice:active { transform: scale(.98); background: #fff4f0; }
+  .choice .emo { font-size: 28px; line-height: 1; flex: none; }
+  .choice small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
+  .back {
+    margin-top: 16px;
+    border: 0;
+    background: none;
+    color: var(--sub);
+    font-size: 14px;
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .back[hidden] { display: none; }
+
+  /* 結果画面 */
+  .type-label { text-align: center; font-size: 13px; font-weight: 700; color: var(--sub); margin: 0; }
+  .type-name { text-align: center; font-size: 24px; line-height: 1.4; margin: 4px 0 6px; }
+  .type-name span { color: var(--accent); }
+  .picked { text-align: center; font-size: 13px; color: var(--sub); margin: 0 0 20px; }
+  .results { display: grid; gap: 14px; margin: 0 0 22px; padding: 0; list-style: none; }
+  .dest { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .dest-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    color: #fff;
+  }
+  .dest-top .emo { font-size: 34px; line-height: 1; }
+  .dest-rank { font-size: 11px; font-weight: 700; letter-spacing: .08em; opacity: .9; }
+  .dest-name { font-size: 20px; font-weight: 700; line-height: 1.3; }
+  .dest-body { padding: 12px 16px 16px; font-size: 14px; }
+  .dest-body p { margin: 0 0 8px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: #f3efe6; color: var(--sub); }
+  .tag.hit { background: #ffe6de; color: var(--accent-dark); font-weight: 700; }
+  .actions { display: grid; gap: 12px; }
+  .note { margin: 18px 0 0; font-size: 12px; color: var(--sub); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="brand">次どこ行こう？</p>
+
+  <main class="card">
+    <!-- スタート -->
+    <section class="screen is-active" id="screen-start">
+      <div class="hero-emoji" aria-hidden="true">🧳</div>
+      <h1>3つの質問でわかる<br><span>旅の気分診断</span></h1>
+      <p class="lead">今の気分に合う旅行先を<br>ぴったり3つおすすめします。所要時間は30秒。</p>
+      <button class="btn-main" id="btn-start" type="button">診断をはじめる</button>
+    </section>
+
+    <!-- 質問 -->
+    <section class="screen" id="screen-question" aria-live="polite">
+      <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p class="q-count" id="q-count"></p>
+      <h2 class="q-title" id="q-title" tabindex="-1"></h2>
+      <ul class="choices" id="choices"></ul>
+      <button class="back" id="btn-back" type="button">← ひとつ前にもどる</button>
+    </section>
+
+    <!-- 結果 -->
+    <section class="screen" id="screen-result" aria-live="polite">
+      <p class="type-label">あなたの今の気分は…</p>
+      <h2 class="type-name" id="type-name" tabindex="-1"></h2>
+      <p class="picked" id="picked"></p>
+      <ol class="results" id="results"></ol>
+      <div class="actions">
+        <a class="btn-x" id="btn-share" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.3 8.3L23 22h-6.6l-5.2-6.8L5.3 22H2.2l7.8-8.9L1.5 2h6.8l4.7 6.2L18.9 2Zm-1.2 18h1.8L7.4 3.9H5.5L17.7 20Z"/></svg>
+          結果を X でシェアする
+        </a>
+        <button class="btn-sub" id="btn-retry" type="button">もう一度診断する</button>
+      </div>
+    </section>
+  </main>
+
+  <p class="note">※ 試作版です。旅行先のデータは仮のものを入れています。</p>
+</div>
+
+<script>
+// ------------------------------------------------------------
+// データ：質問と旅行先。ここを書き換えるだけで内容を差し替えられます。
+// ------------------------------------------------------------
+const QUESTIONS = [
+  {
+    key: "who",
+    title: "誰と行く？",
+    choices: [
+      { value: "solo",    emoji: "🚶", label: "ひとりで",   hint: "自分のペースで気ままに" },
+      { value: "friends", emoji: "🧑‍🤝‍🧑", label: "友だちと", hint: "わいわい盛り上がりたい" },
+      { value: "couple",  emoji: "💑", label: "恋人・夫婦で", hint: "ふたりの時間を楽しむ" },
+      { value: "family",  emoji: "👨‍👩‍👧", label: "家族と",   hint: "みんなが楽しめる場所へ" },
+    ],
+  },
+  {
+    key: "what",
+    title: "何がしたい？",
+    choices: [
+      { value: "relax",  emoji: "♨️", label: "のんびり癒されたい",   hint: "温泉・ビーチ・何もしない贅沢" },
+      { value: "food",   emoji: "🍜", label: "おいしいものを食べたい", hint: "ご当地グルメ・食べ歩き" },
+      { value: "nature", emoji: "🏞️", label: "自然の中で動きたい",   hint: "絶景・ハイキング・海" },
+      { value: "city",   emoji: "🏯", label: "街を歩いて発見したい",   hint: "歴史・アート・路地裏さんぽ" },
+    ],
+  },
+  {
+    key: "far",
+    title: "どれくらい遠くまで？",
+    choices: [
+      { value: "near",     emoji: "🚃", label: "近場でさくっと",     hint: "1泊くらいで気軽に" },
+      { value: "domestic", emoji: "🚄", label: "国内をしっかり",     hint: "2〜3泊で遠くの街へ" },
+      { value: "abroad",   emoji: "✈️", label: "海外まで足をのばす", hint: "パスポートを持って" },
+    ],
+  },
+];
+
+const DESTINATIONS = [
+  // 近場
+  { name: "箱根",   emoji: "♨️", far: "near", what: ["relax", "nature"], who: ["couple", "family", "solo"],   color: "#3f7d6b", text: "温泉と山の景色でゆっくり。美術館めぐりも楽しめます。" },
+  { name: "鎌倉",   emoji: "🌊", far: "near", what: ["city", "food"],    who: ["solo", "friends", "couple"],  color: "#4a78a8", text: "古いお寺と海辺のカフェ。歩くほど発見がある街です。" },
+  { name: "日光",   emoji: "🍁", far: "near", what: ["nature", "city"],  who: ["family", "friends"],          color: "#b25d3a", text: "世界遺産の社寺と、滝や湖の自然を一度に楽しめます。" },
+  { name: "熱海",   emoji: "🎆", far: "near", what: ["relax", "food"],   who: ["friends", "couple", "family"], color: "#d4644a", text: "海の見える温泉と海鮮。レトロな商店街の食べ歩きも人気。" },
+  { name: "軽井沢", emoji: "🌲", far: "near", what: ["nature", "relax"], who: ["couple", "family", "solo"],   color: "#4f8a4c", text: "森の中のサイクリングやカフェで、涼しく過ごせます。" },
+  { name: "川越",   emoji: "🍠", far: "near", what: ["city", "food"],    who: ["friends", "solo"],            color: "#7a5a3c", text: "蔵造りの街並みを歩きながら、名物の食べ歩きを。" },
+  // 国内
+  { name: "京都",       emoji: "⛩️", far: "domestic", what: ["city", "food"],    who: ["solo", "couple", "friends"],  color: "#9c3b4a", text: "寺社と路地をめぐる王道の街歩き。季節ごとに表情が変わります。" },
+  { name: "金沢",       emoji: "🦀", far: "domestic", what: ["food", "city"],    who: ["couple", "friends", "solo"],  color: "#2f5d86", text: "市場の海鮮と、庭園・茶屋街・美術館がコンパクトにそろいます。" },
+  { name: "屋久島",     emoji: "🌳", far: "domestic", what: ["nature"],          who: ["solo", "friends"],            color: "#2f6b45", text: "苔むす森と巨木のトレッキング。自然にどっぷり浸かれます。" },
+  { name: "石垣島",     emoji: "🏝️", far: "domestic", what: ["relax", "nature"], who: ["couple", "family", "friends"], color: "#1f95a8", text: "透明な海でシュノーケリング。離島めぐりの拠点にも。" },
+  { name: "札幌・小樽", emoji: "🍣", far: "domestic", what: ["food", "city"],    who: ["friends", "family", "couple"], color: "#3a6ea5", text: "海鮮、ラーメン、スイーツ。食べたいものが尽きません。" },
+  { name: "由布院",     emoji: "🛁", far: "domestic", what: ["relax"],           who: ["couple", "family", "solo"],   color: "#8a6a3f", text: "山に囲まれた静かな温泉地。宿でゆっくり過ごす旅に。" },
+  { name: "直島",       emoji: "🎨", far: "domestic", what: ["city", "nature"],  who: ["solo", "couple", "friends"],  color: "#c79a1e", text: "瀬戸内の海とアートの島。自転車でめぐるのが気持ちいい。" },
+  // 海外
+  { name: "台北",             emoji: "🥟", far: "abroad", what: ["food", "city"],    who: ["friends", "solo", "couple"],  color: "#c4472f", text: "夜市と小籠包。近くて気軽に行ける食の街です。" },
+  { name: "ソウル",           emoji: "🛍️", far: "abroad", what: ["city", "food"],    who: ["friends", "couple", "solo"],  color: "#6a55b5", text: "買い物、カフェ、グルメ。短い日程でもたっぷり遊べます。" },
+  { name: "バリ島",           emoji: "🌺", far: "abroad", what: ["relax", "nature"], who: ["couple", "friends", "solo"],  color: "#2f8a6a", text: "緑に囲まれたリゾートとスパで、心ゆくまで休めます。" },
+  { name: "ハワイ・オアフ島", emoji: "🌴", far: "abroad", what: ["relax", "nature"], who: ["family", "couple", "friends"], color: "#1d8fc2", text: "ビーチもハイキングも買い物も。家族みんなが楽しめます。" },
+  { name: "ニュージーランド", emoji: "🏔️", far: "abroad", what: ["nature"],          who: ["solo", "couple", "friends"],  color: "#3d7a8c", text: "氷河と湖の絶景をめぐるドライブやトレッキングに。" },
+  { name: "パリ",             emoji: "🗼", far: "abroad", what: ["city", "food"],    who: ["couple", "solo", "friends"],  color: "#5a5f8f", text: "美術館と街角のパン屋さん。歩くだけで絵になる街です。" },
+  { name: "ダナン",           emoji: "🏖️", far: "abroad", what: ["relax", "food"],   who: ["family", "couple", "friends"], color: "#d98a2b", text: "ビーチリゾートとベトナム料理。世界遺産の街も近くに。" },
+];
+
+const TYPE_NAMES = {
+  relax:  "とことん<span>ゆるみたい</span>旅",
+  food:   "<span>おなかで選ぶ</span>食いしんぼう旅",
+  nature: "<span>景色に会いに行く</span>冒険旅",
+  city:   "<span>歩いて見つける</span>さんぽ旅",
+};
+
+// ------------------------------------------------------------
+// 診断ロジック：距離で絞り込み、「したいこと」と「誰と」で点数をつけて上位3件
+// ------------------------------------------------------------
+function recommend(answers) {
+  return DESTINATIONS
+    .filter(d => d.far === answers.far)
+    .map(d => {
+      const whatHit = d.what.includes(answers.what);
+      const whoHit = d.who.includes(answers.who);
+      // 第一候補のしたいこと（配列の先頭）に合うものを少し優先する
+      const score = (whatHit ? 4 : 0) + (d.what[0] === answers.what ? 1 : 0) + (whoHit ? 2 : 0);
+      return { ...d, whatHit, whoHit, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}
+
+// ------------------------------------------------------------
+// 画面の制御
+// ------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const screens = ["screen-start", "screen-question", "screen-result"];
+const answers = {};
+let step = 0;
+
+function show(id) {
+  screens.forEach(s => $(s).classList.toggle("is-active", s === id));
+  window.scrollTo(0, 0);
+}
+
+function labelOf(key, value) {
+  return QUESTIONS.find(q => q.key === key).choices.find(c => c.value === value).label;
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[step];
+  [...$("progress").children].forEach((bar, i) => bar.classList.toggle("on", i <= step));
+  $("q-count").textContent = `Q${step + 1} / ${QUESTIONS.length}`;
+  $("q-title").textContent = q.title;
+  $("btn-back").hidden = step === 0;
+
+  const list = $("choices");
+  list.innerHTML = "";
+  q.choices.forEach(c => {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "choice";
+    btn.innerHTML = `<span class="emo" aria-hidden="true">${c.emoji}</span><span>${c.label}<small>${c.hint}</small></span>`;
+    btn.addEventListener("click", () => {
+      answers[q.key] = c.value;
+      if (step < QUESTIONS.length - 1) {
+        step += 1;
+        renderQuestion();
+      } else {
+        renderResult();
+      }
+    });
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+  show("screen-question");
+  $("q-title").focus({ preventScroll: true });
+}
+
+function renderResult() {
+  const picks = recommend(answers);
+  const whoLabel = labelOf("who", answers.who);
+  const whatLabel = labelOf("what", answers.what);
+  const farLabel = labelOf("far", answers.far);
+
+  $("type-name").innerHTML = TYPE_NAMES[answers.what];
+  $("picked").textContent = `${whoLabel} × ${whatLabel} × ${farLabel}`;
+
+  const list = $("results");
+  list.innerHTML = "";
+  picks.forEach((d, i) => {
+    const li = document.createElement("li");
+    li.className = "dest";
+    li.innerHTML = `
+      <div class="dest-top" style="background:${d.color}">
+        <span class="emo" aria-hidden="true">${d.emoji}</span>
+        <span>
+          <span class="dest-rank">おすすめ ${i + 1}</span><br>
+          <span class="dest-name">${d.name}</span>
+        </span>
+      </div>
+      <div class="dest-body">
+        <p>${d.text}</p>
+        <div class="tags">
+          <span class="tag ${d.whatHit ? "hit" : ""}">${d.whatHit ? "✓ " : ""}${whatLabel}</span>
+          <span class="tag ${d.whoHit ? "hit" : ""}">${d.whoHit ? "✓ " : ""}${whoLabel}</span>
+        </div>
+      </div>`;
+    list.appendChild(li);
+  });
+
+  const typeText = $("type-name").textContent;
+  const shareText = `旅の気分診断の結果は「${typeText}」でした。\nおすすめは ${picks.map(d => d.name).join("・")}！\n#次どこ行こう #旅の気分診断`;
+  const params = new URLSearchParams({ text: shareText });
+  if (location.protocol.startsWith("http")) params.set("url", location.href.split("#")[0]);
+  $("btn-share").href = "https://twitter.com/intent/tweet?" + params.toString();
+
+  show("screen-result");
+  $("type-name").focus({ preventScroll: true });
+}
+
+$("btn-start").addEventListener("click", () => { step = 0; renderQuestion(); });
+$("btn-back").addEventListener("click", () => { if (step > 0) { step -= 1; renderQuestion(); } });
+$("btn-retry").addEventListener("click", () => {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  show("screen-start");
+});
+</script>
+</body>
+</html>
